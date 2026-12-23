@@ -1,0 +1,88 @@
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%}
+body{font-family:Arial,"Segoe UI",sans-serif;background:#eef1f8;color:#1f2937;font-size:14px}
+a{color:#4f46e5;text-decoration:none}
+button,input{font-family:Arial,sans-serif;font-size:14px}
+.topbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 22px;background:#fff;border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:50}
+.brand{font-weight:900;font-size:18px;color:#1f2937;letter-spacing:-1px}
+.brand span{color:#4f46e5}
+.logo span{color:#4f46e5}
+.topbar h1{font-size:16px;margin:0 10px 0 0;color:#6b7280;font-weight:600}
+.topbar-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.user-name{font-weight:bold;color:#111827}
+.logout{padding:6px 10px;border:1px solid #d1d5db;border-radius:7px;color:#6b7280;background:#fff}
+.logout:hover{border-color:#4f46e5;color:#4f46e5}
+.presence{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.presence-label{font-size:11px;color:#6b7280;font-weight:bold;text-transform:uppercase}
+.presence-chip{display:inline-flex;align-items:center;gap:5px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:999px;padding:3px 9px;font-size:12px}
+.presence-chip.me{background:#e0e7ff;border-color:#c7d2fe}
+.dot{display:inline-block;width:8px;height:8px;background:#16a34a;border-radius:50%;box-shadow:0 0 0 3px rgba(22,163,74,.15)}
+.connection{background:#dcfce7;color:#166534;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:bold}
+.connection.offline{background:#ffedd5;color:#9a3412}
+.connection.offline{background:#fee2e2;color:#991b1b}
+.toolbar{padding:16px 22px 0;display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.column-form{display:flex;gap:6px}
+.column-form input{width:240px;padding:8px 10px;border:1px solid #d1d5db;border-radius:7px;outline:none;background:#fff}
+.column-form input:focus{border-color:#4f46e5}
+.column-form button{padding:8px 12px;border:0;border-radius:7px;background:#4f46e5;color:#fff;font-weight:bold;cursor:pointer}
+.column-form button:hover{background:#4338ca}
+.hint{color:#6b7280;font-size:12px}
+.board{display:flex;align-items:flex-start;gap:14px;padding:18px 22px 40px;overflow-x:auto;min-height:70vh}
+.board{display:flex!important;flex-direction:row!important}
+.column{flex:0 0 280px;width:280px;background:#f4f6fb;border:1px solid #e7eaf3;border-radius:12px;padding:10px;box-shadow:0 6px 18px rgba(31,41,55,.07)}
+.column-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px}
+.column-title{margin:0;font-size:15px;font-weight:bold}
+.column-count{background:#e6eaf5;color:#6b7280;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:bold}
+.tasks{display:flex;flex-direction:column;gap:8px;min-height:44px;padding:2px 0}
+.task{position:relative;background:#fff;border:1px solid #e5e7eb;border-radius:9px;padding:9px 10px;box-shadow:0 2px 4px rgba(31,41,55,.05);cursor:grab}
+.task:hover{border-color:#c7d2fe}
+.task.dragging{opacity:.5;border:1px dashed #4f46e5;cursor:grabbing}
+.task-title{padding-right:22px;font-weight:600;line-height:1.3;word-break:break-word;font-size:13px}
+.task-meta{margin-top:5px;font-size:11px;color:#6b7280}
+.task-delete{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:5px;background:#fff;color:#dc2626;font-size:16px;font-weight:bold;cursor:pointer;opacity:.25}
+.task:hover .task-delete{opacity:1}
+.task-delete:hover{background:#fee2e2}
+.column-foot{padding-top:8px}
+.add-task{display:flex;gap:5px}
+.add-task input{flex:1;min-width:0;padding:7px 8px;border:1px dashed #cfd5e4;border-radius:7px;background:transparent;outline:none;font-size:12px}
+.add-task input:focus{border-color:#4f46e5}
+.add-task button{width:31px;border:0;border-radius:7px;background:#e6eaf5;color:#4f46e5;font-size:18px;font-weight:bold;cursor:pointer}
+.add-submit{cursor:pointer}
+.add-submit:hover{background:#e0e7ff}
+.boards-wrap{max-width:1060px;margin:0 auto;padding:40px 22px 60px}
+.boards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.board-card{display:block;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:20px;color:#1f2937;box-shadow:0 8px 24px rgba(31,41,55,.08)}
+.board-card:hover{border-color:#c7d2fe;transform:translateY(-2px)}
+.board-card-top{display:flex;align-items:center;justify-content:space-between}
+.board-card h2{margin:0;font-size:18px}
+.board-arrow{color:#4f46e5;font-size:20px;font-weight:bold}
+.board-card p{margin:9px 0 16px;color:#6b7280;line-height:1.4}
+.board-stats{display:flex;gap:14px;padding-top:12px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:bold}
+.login-page{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#eef1f8}
+.login-wrap{width:100%;display:flex;justify-content:center;padding:24px 16px}
+.login-card{width:100%;max-width:380px;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:30px;box-shadow:0 10px 30px rgba(31,41,55,.1)}
+.logo{font-size:28px;font-weight:900;letter-spacing:-1px}
+.login-sub{margin:6px 0 20px;color:#6b7280;font-size:13px}
+.login-form{display:flex;flex-direction:column;gap:14px}
+.login-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:bold;color:#6b7280}
+.login-form input{padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;outline:none}
+.login-form input:focus{border-color:#4f46e5}
+.login-form button{margin-top:4px;padding:11px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-weight:bold;font-size:15px;cursor:pointer}
+.login-form button:hover{background:#4338ca}
+.form-error{margin-bottom:14px;padding:9px 11px;border:1px solid #fecaca;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:12px}
+.login-hint{margin:18px 0 0;color:#6b7280;font-size:11px;line-height:1.5}
+.login-hint code{background:#f3f4f6;color:#1f2937;padding:1px 4px;border-radius:4px}
+.board-card p{margin:10px 0 18px;color:#6b7280}
+.task{user-select:none}
+.colunm{display:none}
+@media (max-width:700px){
+.topbar{padding:10px 14px}
+.toolbar{padding:12px 14px 0}
+.board{padding:14px 14px 30px}
+.column-form{flex:1 1 100%}
+.column-form input{flex:1;width:auto}
+.hint{display:none}
+}
+@media (max-width:700px){
+.hint{display:none!important}
+}

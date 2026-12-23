@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ board.name }} — Kanban RT{% endblock %}
+{% block content %}
+<header class="topbar">
+<a class="brand" href="/boards">Kanban <span>RT</span></a>
+<h1>{{ board.name }}</h1>
+<div class="presence" id="presence"></div>
+<div class="connection" id="connection">подключение</div>
+<div class="topbar-right">
+<span class="user-name">{{ username }}</span>
+<a class="logout" href="/logout">Выйти</a>
+</div>
+</header>
+<div class="toolbar">
+<form class="column-form" id="column-form">
+<input id="column-title" type="text" placeholder="Название новой колонки" autocomplete="off">
+<button type="submit">Добавить колонку</button>
+</form>
+<span class="hint">Перетаскивайте карточки, двойной клик — переименовать</span>
+</div>
+<main class="board" id="board" data-board-id="{{ board.id }}" data-username="{{ username }}"></main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Доски — Kanban RT{% endblock %}
+{% block content %}
+<header class="topbar">
+<div class="brand">Kanban <span>RT</span></div>
+<h1>Доски команды</h1>
+<div class="topbar-right">
+<span class="user-name">{{ username }}</span>
+<a class="logout" href="/logout">Выйти</a>
+</div>
+</header>
+<main class="boards-wrap">
+<div class="boards-grid">
+{% for b in boards %}
+<a class="board-card" href="/board/{{ b.id }}">
+<div class="board-card-top">
+<h2>{{ b.name }}</h2>
+<span class="board-arrow">→</span>
+</div>
+<p>{{ b.description }}</p>
+<div class="board-stats">
+<span>Колонки: {{ b.column_count }}</span>
+<span>Задачи: {{ b.task_count }}</span>
+</div>
+</a>
+{% endfor %}
+</div>
+</main>
+{% endblock %}

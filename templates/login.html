@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Вход — Kanban RT{% endblock %}
+{% block bodyclass %}login-page{% endblock %}
+{% block content %}
+<main class="login-wrap">
+<section class="login-card">
+<div class="logo">Kanban <span>RT</span></div>
+<p class="login-sub">Совместная работа команды в реальном времени</p>
+{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
+<form method="post" class="login-form">
+<label>Логин<input type="text" name="username" autocomplete="username" required autofocus></label>
+<label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+<button type="submit">Войти</button>
+</form>
+<p class="login-hint">Демонстрационные учётные записи находятся в файле <code>login.txt</code></p>
+</section>
+</main>
+{% endblock %}
