@@ -1,9 +1,35 @@
-import os,json,time,uuid,queue,threading,random,string,sys,sqlite3
+"""Kanban RT 2007 - канбан-доска в стиле 2007 года (Aero Glass / Web 2.0).
+
+Flask, SQLite, Server-Sent Events. HTTP API и демо-данные совместимы
+с исходной версией Kanban RT, запросы к базе параметризованы.
+"""
+
+import json
+import os
+import queue
+import sqlite3
+import threading
+import time
+import uuid
 from datetime import datetime
-from flask import *
-from werkzeug.security import check_password_hash,generate_password_hash
-_p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"kanban.db")
-_s="""CREATE TABLE IF NOT EXISTS users (
+from pathlib import Path
+
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    stream_with_context,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = os.environ.get("KANBAN_DB") or str(BASE_DIR / "kanban.db")
+
+SCHEMA = """CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
@@ -28,302 +54,495 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_by TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );"""
-_u=[("alice","alice123"),("bob","bob123"),("carol","carol123")]
-_b=[
-("Продуктовая команда","Планирование спринта и релиза мобильного приложения.",[
-("Бэклог",[("Обновить онбординг новых пользователей","alice"),("Собрать метрики по удержанию","bob"),("Исследовать конкурентов","carol")]),
-("В работе",[("Экран оплаты подписки","bob"),("API для командных досок","alice")]),
-("Ревью",[("Тёмная тема интерфейса","carol")]),
-("Готово",[("Авторизация и профиль","alice"),("Drag and drop задач","bob")])]),
-("Маркетинг","Контент-план и запуск кампаний.",[
-("Идеи",[("Серия постов про Kanban","carol"),("Вебинар для новых клиентов","alice")]),
-("В работе",[("Лендинг обновления 2.0","bob")]),
-("Опубликовано",[("Релизный пресс-релиз","carol")])])
+
+DEMO_USERS = [("alice", "alice123"), ("bob", "bob123"), ("carol", "carol123")]
+
+DEMO_BOARDS = [
+    (
+        "Продуктовая команда",
+        "Планирование спринта и релиза мобильного приложения.",
+        [
+            (
+                "Бэклог",
+                [
+                    ("Обновить онбординг новых пользователей", "alice"),
+                    ("Собрать метрики по удержанию", "bob"),
+                    ("Исследовать конкурентов", "carol"),
+                ],
+            ),
+            (
+                "В работе",
+                [
+                    ("Экран оплаты подписки", "bob"),
+                    ("API для командных досок", "alice"),
+                ],
+            ),
+            ("Ревью", [("Тёмная тема интерфейса", "carol")]),
+            (
+                "Готово",
+                [
+                    ("Авторизация и профиль", "alice"),
+                    ("Drag and drop задач", "bob"),
+                ],
+            ),
+        ],
+    ),
+    (
+        "Маркетинг",
+        "Контент-план и запуск кампаний.",
+        [
+            (
+                "Идеи",
+                [
+                    ("Серия постов про Kanban", "carol"),
+                    ("Вебинар для новых клиентов", "alice"),
+                ],
+            ),
+            ("В работе", [("Лендинг обновления 2.0", "bob")]),
+            ("Опубликовано", [("Релизный пресс-релиз", "carol")]),
+        ],
+    ),
 ]
+
+
 def connect():
-    q=sqlite3.connect(_p,timeout=15)
-    q.row_factory=sqlite3.Row
-    q.execute("PRAGMA foreign_keys = ON")
-    return q
+    conn = sqlite3.connect(DB_PATH, timeout=15)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
 def now():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-def init_db():
-    z=connect()
-    z.executescript(_s)
-    z.execute("PRAGMA journal_mode = WAL")
-    if z.execute("select count(*) from users").fetchone()[0]==0:
-        for a,b in _u:
-            z.execute("insert into users (username,password_hash,created_at) values (?,?,?)",(a,generate_password_hash(b),now()))
-        for a in _b:
-            x=z.execute("insert into boards (name,description) values (?,?)",(a[0],a[1])).lastrowid
-            k=0
-            for c in a[2]:
-                y=z.execute("insert into board_columns (board_id,title,position) values (?,?,?)",(x,c[0],k)).lastrowid
-                k=k+1
-                j=0
-                for t in c[1]:
-                    z.execute("insert into tasks (column_id,title,position,created_by,updated_at) values (?,?,?,?,?)",(y,t[0],j,t[1],now()))
-                    j+=1
-    z.commit()
-    z.close()
 
-app=Flask(__name__)
-app.config["SECRET_KEY"]=os.environ.get("KANBAN_SECRET","kanban-rt-local-secret-2026")
-app.json.ensure_ascii=False
-s={}
-L=threading.Lock()
-x=0
-tmp=[]
-def z():
-    if session.get("user_id")==None:
-        return False
-    return True
-def gs(a):
-    c=connect()
-    r=c.execute("select * from boards where id="+str(a)).fetchone()
-    if r==None:
-        c.close()
-        return None
-    k=[]
-    for q in c.execute("select id,title from board_columns where board_id=? order by position,id",(a,)).fetchall():
-        m=[]
-        for t in c.execute("select id,title,position,created_by,updated_at from tasks where column_id=? order by position,id",(q[0],)).fetchall():
-            m.append({"id":t[0],"title":t[1],"position":t[2],"created_by":t[3],"updated_at":t[4]})
-        k.append({"id":q[0],"title":q[1],"tasks":m})
-    w={"board":{"id":r[0],"name":r[1],"description":r[2]},"columns":k}
-    c.close()
-    return w
-def ev(a,b):
-    return "event: "+a+"\ndata: "+json.dumps(b,ensure_ascii=False)+"\n\n"
-def bc(a,b,c):
-    with L:
-        q=[v["queue"] for v in s.get(a,{}).values()]
-    for w in q:
-        w.put((b,c))
-def ppl(a):
-    with L:
-        q=s.get(a,{})
-        l=[]
-        for v in q.values():
-            if v["username"] not in l:
-                l.append(v["username"])
-        l.sort()
-        return l
-def bs(a):
-    q=gs(a)
-    if q!=None:
-        bc(a,"state",q)
-def bp(a):
-    bc(a,"presence",{"users":ppl(a)})
+
+def init_db():
+    conn = connect()
+    try:
+        conn.executescript(SCHEMA)
+        conn.execute("PRAGMA journal_mode = WAL")
+        if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+            for username, password in DEMO_USERS:
+                conn.execute(
+                    "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
+                    (username, generate_password_hash(password), now()),
+                )
+            for name, description, columns in DEMO_BOARDS:
+                board_id = conn.execute(
+                    "INSERT INTO boards (name, description) VALUES (?, ?)",
+                    (name, description),
+                ).lastrowid
+                for column_pos, (column_title, tasks) in enumerate(columns):
+                    column_id = conn.execute(
+                        "INSERT INTO board_columns (board_id, title, position) VALUES (?, ?, ?)",
+                        (board_id, column_title, column_pos),
+                    ).lastrowid
+                    for task_pos, (task_title, author) in enumerate(tasks):
+                        conn.execute(
+                            "INSERT INTO tasks (column_id, title, position, created_by, updated_at) "
+                            "VALUES (?, ?, ?, ?, ?)",
+                            (column_id, task_title, task_pos, author, now()),
+                        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+app = Flask(__name__)
+app.config.update(
+    SECRET_KEY=os.environ.get("KANBAN_SECRET", "kanban-rt-2007-local-secret"),
+    SESSION_COOKIE_NAME="kanban2007_session",
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+app.json.ensure_ascii = False
+
+subscribers = {}
+subscribers_lock = threading.Lock()
+
+
+def is_authenticated():
+    return session.get("user_id") is not None
+
+
+def get_board(board_id):
+    conn = connect()
+    try:
+        board = conn.execute("SELECT * FROM boards WHERE id = ?", (board_id,)).fetchone()
+        if board is None:
+            return None
+        columns = []
+        for column in conn.execute(
+            "SELECT id, title FROM board_columns WHERE board_id = ? ORDER BY position, id",
+            (board_id,),
+        ).fetchall():
+            tasks = [
+                {
+                    "id": row["id"],
+                    "title": row["title"],
+                    "position": row["position"],
+                    "created_by": row["created_by"],
+                    "updated_at": row["updated_at"],
+                }
+                for row in conn.execute(
+                    "SELECT id, title, position, created_by, updated_at "
+                    "FROM tasks WHERE column_id = ? ORDER BY position, id",
+                    (column["id"],),
+                ).fetchall()
+            ]
+            columns.append({"id": column["id"], "title": column["title"], "tasks": tasks})
+        return {
+            "board": {"id": board["id"], "name": board["name"], "description": board["description"]},
+            "columns": columns,
+        }
+    finally:
+        conn.close()
+
+
+def sse_event(event, payload):
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+def broadcast(board_id, event, payload):
+    with subscribers_lock:
+        queues = [entry["queue"] for entry in subscribers.get(board_id, {}).values()]
+    for target in queues:
+        target.put((event, payload))
+
+
+def online_users(board_id):
+    with subscribers_lock:
+        entries = list(subscribers.get(board_id, {}).values())
+    users = sorted({entry["username"] for entry in entries})
+    return users
+
+
+def broadcast_state(board_id):
+    state = get_board(board_id)
+    if state is not None:
+        broadcast(board_id, "state", state)
+
+
+def broadcast_presence(board_id):
+    broadcast(board_id, "presence", {"users": online_users(board_id)})
+
+
+def clean_title(data):
+    value = data.get("title")
+    return value.strip() if isinstance(value, str) else ""
+
+
 @app.route("/")
-def i0():
-    if session.get("user_id"):
+def index():
+    if is_authenticated():
         return redirect("/boards")
     return redirect("/login")
-@app.route("/login",methods=["GET","POST"])
+
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    if z():
+    if is_authenticated():
         return redirect("/boards")
-    if request.method=="POST":
-        u=(request.form.get("username") or "").strip()
-        p=request.form.get("password") or ""
-        c=connect()
-        uu=u.replace("'","")
-        r=c.execute("select id,username,password_hash from users where username='"+uu+"'").fetchone()
-        c.close()
-        if r!=None and check_password_hash(r[2],p):
+    if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        password = request.form.get("password") or ""
+        conn = connect()
+        try:
+            user = conn.execute(
+                "SELECT id, username, password_hash FROM users WHERE username = ?",
+                (username,),
+            ).fetchone()
+        finally:
+            conn.close()
+        if user is not None and check_password_hash(user["password_hash"], password):
             session.clear()
-            session["user_id"]=r[0]
-            session["username"]=r[1]
+            session["user_id"] = user["id"]
+            session["username"] = user["username"]
             return redirect("/boards")
-        return render_template("login.html",error="Неверный логин или пароль"),401
+        return render_template("login.html", error="Неверный логин или пароль", username=username), 401
     return render_template("login.html")
+
+
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect("/login")
+
+
 @app.route("/boards")
 def boards_page():
-    if not z():
+    if not is_authenticated():
         return redirect("/login")
-    c=connect()
-    r=c.execute("select b.id,b.name,b.description,(select count(*) from board_columns c where c.board_id=b.id) as column_count,(select count(*) from tasks t join board_columns c on c.id=t.column_id where c.board_id=b.id) as task_count from boards b order by b.id").fetchall()
-    c.close()
-    return render_template("boards.html",boards=r,username=session["username"])
+    conn = connect()
+    try:
+        boards = conn.execute(
+            "SELECT b.id, b.name, b.description, "
+            "(SELECT COUNT(*) FROM board_columns c WHERE c.board_id = b.id) AS column_count, "
+            "(SELECT COUNT(*) FROM tasks t JOIN board_columns c ON c.id = t.column_id "
+            " WHERE c.board_id = b.id) AS task_count "
+            "FROM boards b ORDER BY b.id"
+        ).fetchall()
+    finally:
+        conn.close()
+    totals = {
+        "boards": len(boards),
+        "columns": sum(row["column_count"] for row in boards),
+        "tasks": sum(row["task_count"] for row in boards),
+    }
+    return render_template("boards.html", boards=boards, username=session["username"], totals=totals)
+
+
 @app.route("/board/<int:board_id>")
 def board_page(board_id):
-    if not z():
+    if not is_authenticated():
         return redirect("/login")
-    c=connect()
-    b=c.execute("select * from boards where id=?",(board_id,)).fetchone()
-    c.close()
-    if b==None:
-        return redirect("/boards")
-    return render_template("board.html",board=b,username=session["username"])
-@app.route("/api/boards/<int:board_id>",methods=["GET"])
-def api_board(board_id):
-    if not z():
-        return jsonify({"error":"Требуется авторизация"}),401
-    q=gs(board_id)
-    if q==None:
-        return jsonify({"error":"Доска не найдена"}),404
-    return jsonify(q)
-@app.route("/api/boards/<int:board_id>/columns",methods=["POST"])
-def api_add_column(board_id):
-    if session.get("user_id")==None:
-        return jsonify({"error":"Требуется авторизация"}),401
-    d=request.get_json(silent=True) or {}
-    t=(d.get("title") or "").strip()
-    if not t:
-        return jsonify({"error":"Название колонки не может быть пустым"}),400
-    c=connect()
-    b=c.execute("select id from boards where id=?",(board_id,)).fetchone()
-    if b==None:
-        c.close()
-        return jsonify({"error":"Доска не найдена"}),404
-    p=c.execute("select coalesce(max(position),-1)+1 from board_columns where board_id=?",(board_id,)).fetchone()[0]
-    c.execute("insert into board_columns (board_id,title,position) values (?,?,?)",(board_id,t,p))
-    c.commit()
-    c.close()
-    bs(board_id)
-    return jsonify({"ok":True})
-@app.route("/api/columns/<int:column_id>/tasks",methods=["POST"])
-def api_add_task(column_id):
-    if not z():
-        return jsonify({"error":"Требуется авторизация"}),401
-    d=request.get_json(silent=True) or {}
-    t=(d.get("title") or "").strip()
-    if not t:
-        return jsonify({"error":"Название задачи не может быть пустым"}),400
-    c=connect()
-    q=c.execute("select id,board_id from board_columns where id=?",(column_id,)).fetchone()
-    if q==None:
-        c.close()
-        return jsonify({"error":"Колонка не найдена"}),404
-    p=c.execute("select coalesce(max(position),-1)+1 from tasks where column_id=?",(column_id,)).fetchone()[0]
-    c.execute("insert into tasks (column_id,title,position,created_by,updated_at) values (?,?,?,?,?)",(column_id,t,p,session["username"],now()))
-    c.commit()
-    c.close()
-    bs(q[1])
-    return jsonify({"ok":True})
-@app.route("/api/tasks/<int:task_id>",methods=["PATCH"])
-def api_rename_task(task_id):
-    if not z():
-        return jsonify({"error":"Требуется авторизация"}),401
-    d=request.get_json(silent=True) or {}
-    t=(d.get("title") or "").strip()
-    if not t:
-        return jsonify({"error":"Название задачи не может быть пустым"}),400
-    c=connect()
-    q=c.execute("select t.id,c.board_id from tasks t join board_columns c on c.id=t.column_id where t.id=?",(task_id,)).fetchone()
-    if q==None:
-        c.close()
-        return jsonify({"error":"Задача не найдена"}),404
-    c.execute("update tasks set title=?,updated_at=? where id=?",(t,now(),task_id))
-    c.commit()
-    c.close()
-    bs(q[1])
-    return jsonify({"ok":True})
-@app.route("/api/tasks/<int:task_id>",methods=["DELETE"])
-def api_delete_task(task_id):
-    if session.get("user_id")==None:
-        return jsonify({"error":"Требуется авторизация"}),401
-    c=connect()
-    q=c.execute("select t.id,t.column_id,c.board_id from tasks t join board_columns c on c.id=t.column_id where t.id=?",(task_id,)).fetchone()
-    if q==None:
-        c.close()
-        return jsonify({"error":"Задача не найдена"}),404
-    c.execute("delete from tasks where id=?",(task_id,))
-    k=0
-    for r in c.execute("select id from tasks where column_id=? order by position,id",(q[1],)).fetchall():
-        c.execute("update tasks set position=? where id=?",(k,r[0]))
-        k=k+1
-    c.commit()
-    c.close()
-    bs(q[2])
-    return jsonify({"ok":True})
-@app.route("/api/tasks/<int:task_id>/move",methods=["POST"])
-def api_move_task(task_id):
-    if not z():
-        return jsonify({"error":"Требуется авторизация"}),401
-    d=request.get_json(silent=True) or {}
+    conn = connect()
     try:
-        cid=int(d.get("column_id"))
-        pp=int(d.get("position"))
-    except:
-        return jsonify({"error":"Некорректные параметры перемещения"}),400
-    c=connect()
-    t=c.execute("select id,column_id,position from tasks where id=?",(task_id,)).fetchone()
-    if t==None:
-        c.close()
-        return jsonify({"error":"Задача не найдена"}),404
-    tg=c.execute("select id,board_id from board_columns where id=?",(cid,)).fetchone()
-    if tg==None:
-        c.close()
-        return jsonify({"error":"Колонка не найдена"}),404
-    sr=c.execute("select board_id from board_columns where id=?",(t[1],)).fetchone()
-    if sr[0]!=tg[1]:
-        c.close()
-        return jsonify({"error":"Нельзя перемещать задачи между досками"}),400
-    o=[]
-    for r in c.execute("select id from tasks where column_id=? and id<>? order by position,id",(cid,task_id)).fetchall():
-        o.append(r[0])
-    ix=max(0,min(pp,len(o)))
-    oo=o[:ix]+[task_id]+o[ix:]
-    c.execute("update tasks set column_id=? where id=?",(cid,task_id))
-    k=0
-    for r in oo:
-        c.execute("update tasks set position=? where id=?",(k,r))
-        k=k+1
-    if t[1]!=cid:
-        k=0
-        for r in c.execute("select id from tasks where column_id=? order by position,id",(t[1],)).fetchall():
-            c.execute("update tasks set position=? where id=?",(k,r[0]))
-            k=k+1
-    c.execute("update tasks set updated_at=? where id=?",(now(),task_id))
-    c.commit()
-    c.close()
-    bs(tg[1])
-    return jsonify({"ok":True})
+        board = conn.execute("SELECT * FROM boards WHERE id = ?", (board_id,)).fetchone()
+    finally:
+        conn.close()
+    if board is None:
+        return redirect("/boards")
+    return render_template("board.html", board=board, username=session["username"])
+
+
+@app.route("/healthz")
+def healthz():
+    return jsonify({"ok": True, "app": "kanban-rt-2007"})
+
+
+@app.route("/api/boards/<int:board_id>", methods=["GET"])
+def api_board(board_id):
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    state = get_board(board_id)
+    if state is None:
+        return jsonify({"error": "Доска не найдена"}), 404
+    return jsonify(state)
+
+
+@app.route("/api/boards/<int:board_id>/columns", methods=["POST"])
+def api_add_column(board_id):
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    title = clean_title(request.get_json(silent=True) or {})
+    if not title:
+        return jsonify({"error": "Название колонки не может быть пустым"}), 400
+    conn = connect()
+    try:
+        board = conn.execute("SELECT id FROM boards WHERE id = ?", (board_id,)).fetchone()
+        if board is None:
+            return jsonify({"error": "Доска не найдена"}), 404
+        position = conn.execute(
+            "SELECT COALESCE(MAX(position), -1) + 1 FROM board_columns WHERE board_id = ?",
+            (board_id,),
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO board_columns (board_id, title, position) VALUES (?, ?, ?)",
+            (board_id, title, position),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    broadcast_state(board_id)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/columns/<int:column_id>/tasks", methods=["POST"])
+def api_add_task(column_id):
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    title = clean_title(request.get_json(silent=True) or {})
+    if not title:
+        return jsonify({"error": "Название задачи не может быть пустым"}), 400
+    conn = connect()
+    try:
+        column = conn.execute(
+            "SELECT id, board_id FROM board_columns WHERE id = ?", (column_id,)
+        ).fetchone()
+        if column is None:
+            return jsonify({"error": "Колонка не найдена"}), 404
+        position = conn.execute(
+            "SELECT COALESCE(MAX(position), -1) + 1 FROM tasks WHERE column_id = ?",
+            (column_id,),
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO tasks (column_id, title, position, created_by, updated_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (column_id, title, position, session["username"], now()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    broadcast_state(column["board_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/tasks/<int:task_id>", methods=["PATCH"])
+def api_rename_task(task_id):
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    title = clean_title(request.get_json(silent=True) or {})
+    if not title:
+        return jsonify({"error": "Название задачи не может быть пустым"}), 400
+    conn = connect()
+    try:
+        task = conn.execute(
+            "SELECT t.id, c.board_id FROM tasks t "
+            "JOIN board_columns c ON c.id = t.column_id WHERE t.id = ?",
+            (task_id,),
+        ).fetchone()
+        if task is None:
+            return jsonify({"error": "Задача не найдена"}), 404
+        conn.execute(
+            "UPDATE tasks SET title = ?, updated_at = ? WHERE id = ?",
+            (title, now(), task_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    broadcast_state(task["board_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/tasks/<int:task_id>", methods=["DELETE"])
+def api_delete_task(task_id):
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    conn = connect()
+    try:
+        task = conn.execute(
+            "SELECT t.id, t.column_id, c.board_id FROM tasks t "
+            "JOIN board_columns c ON c.id = t.column_id WHERE t.id = ?",
+            (task_id,),
+        ).fetchone()
+        if task is None:
+            return jsonify({"error": "Задача не найдена"}), 404
+        conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        for position, row in enumerate(
+            conn.execute(
+                "SELECT id FROM tasks WHERE column_id = ? ORDER BY position, id",
+                (task["column_id"],),
+            ).fetchall()
+        ):
+            conn.execute("UPDATE tasks SET position = ? WHERE id = ?", (position, row["id"]))
+        conn.commit()
+    finally:
+        conn.close()
+    broadcast_state(task["board_id"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/tasks/<int:task_id>/move", methods=["POST"])
+def api_move_task(task_id):
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    data = request.get_json(silent=True) or {}
+    try:
+        target_column_id = int(data.get("column_id"))
+        target_position = int(data.get("position"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Некорректные параметры перемещения"}), 400
+    conn = connect()
+    try:
+        task = conn.execute(
+            "SELECT id, column_id, position FROM tasks WHERE id = ?", (task_id,)
+        ).fetchone()
+        if task is None:
+            return jsonify({"error": "Задача не найдена"}), 404
+        target_column = conn.execute(
+            "SELECT id, board_id FROM board_columns WHERE id = ?", (target_column_id,)
+        ).fetchone()
+        if target_column is None:
+            return jsonify({"error": "Колонка не найдена"}), 404
+        source_column = conn.execute(
+            "SELECT board_id FROM board_columns WHERE id = ?", (task["column_id"],)
+        ).fetchone()
+        if source_column["board_id"] != target_column["board_id"]:
+            return jsonify({"error": "Нельзя перемещать задачи между досками"}), 400
+
+        ordered_ids = [
+            row["id"]
+            for row in conn.execute(
+                "SELECT id FROM tasks WHERE column_id = ? AND id <> ? ORDER BY position, id",
+                (target_column_id, task_id),
+            ).fetchall()
+        ]
+        insert_at = max(0, min(target_position, len(ordered_ids)))
+        ordered_ids.insert(insert_at, task_id)
+
+        conn.execute(
+            "UPDATE tasks SET column_id = ? WHERE id = ?", (target_column_id, task_id)
+        )
+        for position, row_id in enumerate(ordered_ids):
+            conn.execute("UPDATE tasks SET position = ? WHERE id = ?", (position, row_id))
+        if task["column_id"] != target_column_id:
+            for position, row in enumerate(
+                conn.execute(
+                    "SELECT id FROM tasks WHERE column_id = ? ORDER BY position, id",
+                    (task["column_id"],),
+                ).fetchall()
+            ):
+                conn.execute("UPDATE tasks SET position = ? WHERE id = ?", (position, row["id"]))
+        conn.execute("UPDATE tasks SET updated_at = ? WHERE id = ?", (now(), task_id))
+        conn.commit()
+    finally:
+        conn.close()
+    broadcast_state(target_column["board_id"])
+    return jsonify({"ok": True})
+
+
 @app.route("/events")
 def events():
-    if session.get("user_id")==None:
-        return jsonify({"error":"Требуется авторизация"}),401
-    bid=request.args.get("board_id",type=int)
-    if bid==None:
-        return jsonify({"error":"Не указан board_id"}),400
-    st=gs(bid)
-    if st==None:
-        return jsonify({"error":"Доска не найдена"}),404
-    ci=uuid.uuid4().hex
-    cq=queue.Queue()
-    with L:
-        if bid not in s:
-            s[bid]={}
-        s[bid][ci]={"username":session["username"],"queue":cq}
-    def gen():
+    if not is_authenticated():
+        return jsonify({"error": "Требуется авторизация"}), 401
+    board_id = request.args.get("board_id", type=int)
+    if board_id is None:
+        return jsonify({"error": "Не указан board_id"}), 400
+    initial_state = get_board(board_id)
+    if initial_state is None:
+        return jsonify({"error": "Доска не найдена"}), 404
+
+    client_id = uuid.uuid4().hex
+    client_queue = queue.Queue()
+    username = session["username"]
+    with subscribers_lock:
+        subscribers.setdefault(board_id, {})[client_id] = {
+            "username": username,
+            "queue": client_queue,
+        }
+
+    def generate():
         try:
-            yield ev("state",st)
-            yield ev("presence",{"users":ppl(bid)})
-            bp(bid)
+            yield sse_event("state", initial_state)
+            yield sse_event("presence", {"users": online_users(board_id)})
+            broadcast_presence(board_id)
             while True:
                 try:
-                    a,b=cq.get(timeout=5)
-                    yield ev(a,b)
+                    event, payload = client_queue.get(timeout=5)
+                    yield sse_event(event, payload)
                 except queue.Empty:
-                    yield ev("ping",{"time":int(time.time())})
+                    yield sse_event("ping", {"time": int(time.time())})
         finally:
-            with L:
-                q=s.get(bid,{})
-                if ci in q:
-                    q.pop(ci,None)
-                if len(q)==0:
-                    s.pop(bid,None)
-            bp(bid)
-    r=Response(stream_with_context(gen()),mimetype="text/event-stream")
-    r.headers["Cache-Control"]="no-cache"
-    r.headers["X-Accel-Buffering"]="no"
-    return r
+            with subscribers_lock:
+                entries = subscribers.get(board_id, {})
+                entries.pop(client_id, None)
+                if not entries:
+                    subscribers.pop(board_id, None)
+            broadcast_presence(board_id)
+
+    response = Response(stream_with_context(generate()), mimetype="text/event-stream")
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["X-Accel-Buffering"] = "no"
+    return response
+
+
 init_db()
-if __name__=="__main__":
-    app.run(host="0.0.0.0",port=int(os.environ.get("PORT","5000")),threaded=True,debug=False)
+
+if __name__ == "__main__":
+    app.run(
+        host=os.environ.get("KANBAN_HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "5000")),
+        threaded=True,
+        debug=False,
+    )

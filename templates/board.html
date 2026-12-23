@@ -1,23 +1,102 @@
 {% extends "base.html" %}
-{% block title %}{{ board.name }} — Kanban RT{% endblock %}
+{% block title %}{{ board.name }} - Kanban RT 2007{% endblock %}
+{% block bodyclass %}board-page{% endblock %}
 {% block content %}
-<header class="topbar">
-<a class="brand" href="/boards">Kanban <span>RT</span></a>
-<h1>{{ board.name }}</h1>
-<div class="presence" id="presence"></div>
-<div class="connection" id="connection">подключение</div>
-<div class="topbar-right">
-<span class="user-name">{{ username }}</span>
-<a class="logout" href="/logout">Выйти</a>
+<div class="app-frame">
+  <header class="aero-bar topbar">
+    <a class="brand" href="{{ url_for('boards_page') }}" aria-label="Kanban RT 2007 - к списку досок">
+      <img class="brand-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="">
+      <span class="brand-text">Kanban <b>RT</b></span>
+      <span class="year-badge">2007</span>
+    </a>
+    <span class="topbar-divider" aria-hidden="true"></span>
+    <nav class="breadcrumbs" aria-label="Навигация">
+      <a href="{{ url_for('boards_page') }}">Доски</a>
+      <span class="crumb-sep" aria-hidden="true">
+        <svg viewBox="0 0 8 12" width="7" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6 6l-4.5 4.5"/></svg>
+      </span>
+      <span class="crumb-current">{{ board.name }}</span>
+    </nav>
+    <div class="topbar-status">
+      <div class="presence" id="presence" aria-live="polite"></div>
+      <div class="connection connecting" id="connection" role="status">
+        <span class="led" aria-hidden="true"></span>
+        <span id="connection-text">Подключение…</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <span class="user-avatar">{{ username[0]|upper }}</span>
+        <span class="user-name">{{ username }}</span>
+      </div>
+      <a class="btn btn-glass btn-small" href="{{ url_for('logout') }}">Выйти</a>
+    </div>
+  </header>
+
+  <section class="toolbar glass-panel" aria-label="Панель управления доской">
+    <div class="board-intro">
+      <span class="eyebrow eyebrow-light">Текущая доска</span>
+      <h1>{{ board.name }}</h1>
+      <p>{{ board.description }}</p>
+    </div>
+    <form class="column-form" id="column-form">
+      <label class="sr-only" for="column-title">Название новой колонки</label>
+      <input id="column-title" type="text" placeholder="Название новой колонки…" maxlength="80" autocomplete="off">
+      <button type="submit" class="btn btn-primary">
+        <span class="btn-plus" aria-hidden="true">+</span>
+        <span>Добавить колонку</span>
+      </button>
+    </form>
+    <div class="hint">
+      <span class="hint-star" aria-hidden="true"></span>
+      <span>Перетаскивайте карточки. Двойной клик - переименовать.</span>
+    </div>
+  </section>
+
+  <main class="board" id="board" data-board-id="{{ board.id }}" data-username="{{ username }}" aria-live="polite">
+    <div class="board-loading glass-panel">Загрузка доски…</div>
+  </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="assertive"></div>
+
+  <dialog class="aero-dialog" id="rename-dialog" aria-labelledby="rename-dialog-title">
+    <form method="dialog" class="dialog-window" id="rename-form">
+      <header class="dialog-titlebar">
+        <span id="rename-dialog-title">Переименование задачи</span>
+        <span class="dialog-title-orb" aria-hidden="true"></span>
+      </header>
+      <div class="dialog-body">
+        <label for="rename-input">Новое название задачи</label>
+        <input id="rename-input" type="text" maxlength="120" autocomplete="off" required>
+        <p class="dialog-note">Нажмите Enter, чтобы сохранить, или Esc, чтобы отменить.</p>
+      </div>
+      <footer class="dialog-actions">
+        <button type="submit" value="ok" class="btn btn-primary">Сохранить</button>
+        <button type="submit" value="cancel" class="btn btn-plain" formnovalidate>Отмена</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="aero-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title">
+    <form method="dialog" class="dialog-window" id="delete-form">
+      <header class="dialog-titlebar dialog-titlebar-danger">
+        <span id="delete-dialog-title">Удаление задачи</span>
+        <span class="dialog-title-orb" aria-hidden="true"></span>
+      </header>
+      <div class="dialog-body dialog-body-row">
+        <span class="dialog-warning-icon" aria-hidden="true">!</span>
+        <div>
+          <p>Удалить задачу «<b id="delete-task-title"></b>»?</p>
+          <p class="dialog-note">Это действие нельзя отменить.</p>
+        </div>
+      </div>
+      <footer class="dialog-actions">
+        <button type="submit" value="ok" class="btn btn-danger">Удалить</button>
+        <button type="submit" value="cancel" class="btn btn-plain">Отмена</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </div>
-</header>
-<div class="toolbar">
-<form class="column-form" id="column-form">
-<input id="column-title" type="text" placeholder="Название новой колонки" autocomplete="off">
-<button type="submit">Добавить колонку</button>
-</form>
-<span class="hint">Перетаскивайте карточки, двойной клик — переименовать</span>
-</div>
-<main class="board" id="board" data-board-id="{{ board.id }}" data-username="{{ username }}"></main>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
 {% endblock %}

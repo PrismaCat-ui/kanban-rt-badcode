@@ -1,29 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Доски — Kanban RT{% endblock %}
+{% block title %}Доски команды - Kanban RT 2007{% endblock %}
+{% block bodyclass %}boards-page{% endblock %}
 {% block content %}
-<header class="topbar">
-<div class="brand">Kanban <span>RT</span></div>
-<h1>Доски команды</h1>
-<div class="topbar-right">
-<span class="user-name">{{ username }}</span>
-<a class="logout" href="/logout">Выйти</a>
+<div class="app-frame">
+  <header class="aero-bar topbar">
+    <a class="brand" href="{{ url_for('boards_page') }}" aria-label="Kanban RT 2007 - к списку досок">
+      <img class="brand-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="">
+      <span class="brand-text">Kanban <b>RT</b></span>
+      <span class="year-badge">2007</span>
+    </a>
+    <span class="topbar-divider" aria-hidden="true"></span>
+    <div class="topbar-heading">
+      <span class="eyebrow">Рабочая область</span>
+      <h1>Доски команды</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <span class="user-avatar">{{ username[0]|upper }}</span>
+        <span class="user-name">{{ username }}</span>
+      </div>
+      <a class="btn btn-glass btn-small" href="{{ url_for('logout') }}">Выйти</a>
+    </div>
+  </header>
+
+  <main class="boards-wrap">
+    <section class="boards-intro glass-panel">
+      <div>
+        <span class="eyebrow eyebrow-light">Добро пожаловать, {{ username }}!</span>
+        <h2>Выберите доску для работы</h2>
+        <p>Открывайте задачи, перетаскивайте карточки и работайте вместе с командой: изменения появляются мгновенно.</p>
+      </div>
+      <div class="intro-stats" aria-label="Сводка">
+        <div class="intro-stat"><b>{{ totals.boards }}</b><span>доски</span></div>
+        <div class="intro-stat"><b>{{ totals.columns }}</b><span>колонок</span></div>
+        <div class="intro-stat"><b>{{ totals.tasks }}</b><span>задач</span></div>
+      </div>
+    </section>
+
+    <div class="boards-grid">
+      {% for b in boards %}
+      <a class="board-card accent-{{ loop.index0 % 4 }}" href="{{ url_for('board_page', board_id=b.id) }}">
+        <div class="board-card-shine" aria-hidden="true"></div>
+        <div class="board-card-head">
+          <span class="board-orb">{{ b.name[0]|upper }}</span>
+          <div class="board-card-titles">
+            <span class="board-card-kicker">Доска {{ '%02d'|format(loop.index) }}</span>
+            <h2>{{ b.name }}</h2>
+          </div>
+        </div>
+        <p class="board-desc">{{ b.description }}</p>
+        <div class="board-stats">
+          <span class="stat-pill"><b>{{ b.column_count }}</b> колонок</span>
+          <span class="stat-pill"><b>{{ b.task_count }}</b> задач</span>
+        </div>
+        <span class="board-open">Открыть доску <span class="board-open-arrow" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M8.5 4l4 4-4 4"/></svg>
+        </span></span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <footer class="page-footer">
+      <span class="footer-orb" aria-hidden="true"></span>
+      Kanban RT 2007 | Обновления в реальном времени через Server-Sent Events
+    </footer>
+  </main>
 </div>
-</header>
-<main class="boards-wrap">
-<div class="boards-grid">
-{% for b in boards %}
-<a class="board-card" href="/board/{{ b.id }}">
-<div class="board-card-top">
-<h2>{{ b.name }}</h2>
-<span class="board-arrow">→</span>
-</div>
-<p>{{ b.description }}</p>
-<div class="board-stats">
-<span>Колонки: {{ b.column_count }}</span>
-<span>Задачи: {{ b.task_count }}</span>
-</div>
-</a>
-{% endfor %}
-</div>
-</main>
 {% endblock %}

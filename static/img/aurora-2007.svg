@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#032d78"/>
+      <stop offset=".32" stop-color="#075dbb"/>
+      <stop offset=".62" stop-color="#13a0da"/>
+      <stop offset=".84" stop-color="#0c86b4"/>
+      <stop offset="1" stop-color="#07526f"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e9fbff" stop-opacity=".95"/>
+      <stop offset=".35" stop-color="#9fe6ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#5cc9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="limeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#c6ff8f" stop-opacity=".7"/>
+      <stop offset=".5" stop-color="#4ad7a8" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#0d7f8f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blueGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3fb8ff" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#0b3a9c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbonDeep" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#052c88"/>
+      <stop offset=".45" stop-color="#0b61c9"/>
+      <stop offset="1" stop-color="#16a7d9"/>
+    </linearGradient>
+    <linearGradient id="ribbonCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0a7fd1"/>
+      <stop offset=".35" stop-color="#4edcff"/>
+      <stop offset=".7" stop-color="#1eb3e6"/>
+      <stop offset="1" stop-color="#0a6dbb"/>
+    </linearGradient>
+    <linearGradient id="ribbonLight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c8f6ff" stop-opacity=".15"/>
+      <stop offset=".3" stop-color="#ffffff" stop-opacity=".72"/>
+      <stop offset=".62" stop-color="#8fe9ff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#c8f6ff" stop-opacity=".05"/>
+    </linearGradient>
+    <linearGradient id="ribbonGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0c8c8a"/>
+      <stop offset=".35" stop-color="#74df86"/>
+      <stop offset=".68" stop-color="#33b7a0"/>
+      <stop offset="1" stop-color="#086478"/>
+    </linearGradient>
+    <linearGradient id="ribbonGreenLight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e9ffd2" stop-opacity=".05"/>
+      <stop offset=".35" stop-color="#fbffe9" stop-opacity=".7"/>
+      <stop offset=".72" stop-color="#a8f5cb" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#e9ffd2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="34%" cy="28%" r="72%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".62"/>
+      <stop offset=".22" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset=".72" stop-color="#ffffff" stop-opacity=".03"/>
+      <stop offset=".9" stop-color="#d8f7ff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blurLg" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="36"/>
+    </filter>
+    <filter id="blurMd" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="blurSm" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+
+  <!-- distant glows -->
+  <circle cx="1210" cy="120" r="480" fill="url(#sunGlow)" filter="url(#blurLg)"/>
+  <circle cx="170" cy="850" r="470" fill="url(#limeGlow)" filter="url(#blurLg)"/>
+  <circle cx="820" cy="520" r="520" fill="url(#blueGlow)" filter="url(#blurLg)" opacity=".55"/>
+
+  <!-- light rays -->
+  <g opacity=".5" filter="url(#blurMd)">
+    <polygon points="1180,-40 1260,-40 560,760 430,720" fill="url(#ray)"/>
+    <polygon points="1330,-30 1385,-30 880,700 790,690" fill="url(#ray)"/>
+    <polygon points="1010,-30 1070,-30 280,680 190,640" fill="url(#ray)" opacity=".7"/>
+  </g>
+
+  <!-- deep ribbon -->
+  <path d="M-120 620 C 210 360, 520 800, 900 520 C 1180 315, 1430 310, 1720 470 L 1720 1060 L -120 1060 Z" fill="url(#ribbonDeep)" opacity=".82"/>
+  <path d="M-120 620 C 210 360, 520 800, 900 520 C 1180 315, 1430 310, 1720 470" fill="none" stroke="url(#ribbonLight)" stroke-width="7" opacity=".55" filter="url(#blurSm)"/>
+
+  <!-- glossy cyan ribbon -->
+  <path d="M-120 790 C 260 560, 590 910, 960 650 C 1240 450, 1470 470, 1720 600 L 1720 1060 L -120 1060 Z" fill="url(#ribbonCyan)" opacity=".8"/>
+  <path d="M-120 790 C 260 560, 590 910, 960 650 C 1240 450, 1470 470, 1720 600" fill="none" stroke="url(#ribbonLight)" stroke-width="10" opacity=".8" filter="url(#blurSm)"/>
+  <path d="M-120 808 C 270 590, 590 936, 966 678 C 1246 478, 1478 500, 1720 632" fill="none" stroke="#04347c" stroke-width="26" opacity=".14" filter="url(#blurMd)"/>
+
+  <!-- translucent front ribbon -->
+  <path d="M-120 912 C 300 760, 640 980, 1010 820 C 1280 705, 1480 710, 1720 830 L 1720 1060 L -120 1060 Z" fill="url(#ribbonGreen)" opacity=".84"/>
+  <path d="M-120 912 C 300 760, 640 980, 1010 820 C 1280 705, 1480 710, 1720 830" fill="none" stroke="url(#ribbonGreenLight)" stroke-width="9" opacity=".85" filter="url(#blurSm)"/>
+  <path d="M-120 958 C 320 850, 690 1040, 1080 905 C 1330 820, 1500 840, 1720 930 L 1720 1060 L -120 1060 Z" fill="#053e65" opacity=".55"/>
+
+  <!-- bokeh circles -->
+  <g filter="url(#blurMd)" opacity=".55">
+    <circle cx="250" cy="250" r="95" fill="#7fe4ff" opacity=".35"/>
+    <circle cx="1400" cy="730" r="130" fill="#7fffc8" opacity=".26"/>
+    <circle cx="1030" cy="180" r="70" fill="#ffffff" opacity=".3"/>
+    <circle cx="710" cy="880" r="105" fill="#69e0ff" opacity=".26"/>
+  </g>
+
+  <!-- glossy bubbles -->
+  <g>
+    <g transform="translate(1420 250)">
+      <circle r="68" fill="url(#bubble)"/>
+      <ellipse cx="-24" cy="-32" rx="22" ry="10" transform="rotate(-35 -24 -32)" fill="#ffffff" opacity=".8"/>
+      <circle cx="26" cy="26" r="4.5" fill="#ffffff" opacity=".65"/>
+    </g>
+    <g transform="translate(1320 520)">
+      <circle r="26" fill="url(#bubble)"/>
+      <ellipse cx="-9" cy="-12" rx="8" ry="4" transform="rotate(-35 -9 -12)" fill="#ffffff" opacity=".85"/>
+    </g>
+    <g transform="translate(290 540)">
+      <circle r="44" fill="url(#bubble)"/>
+      <ellipse cx="-15" cy="-21" rx="14" ry="6.5" transform="rotate(-35 -15 -21)" fill="#ffffff" opacity=".78"/>
+    </g>
+    <g transform="translate(420 300)">
+      <circle r="17" fill="url(#bubble)" opacity=".85"/>
+      <ellipse cx="-5" cy="-8" rx="5" ry="2.5" transform="rotate(-35 -5 -8)" fill="#ffffff" opacity=".85"/>
+    </g>
+    <g transform="translate(940 370)">
+      <circle r="36" fill="url(#bubble)" opacity=".55"/>
+      <ellipse cx="-12" cy="-17" rx="11" ry="5" transform="rotate(-35 -12 -17)" fill="#ffffff" opacity=".7"/>
+    </g>
+    <g transform="translate(150 190)">
+      <circle r="22" fill="url(#bubble)" opacity=".8"/>
+    </g>
+    <g transform="translate(1200 640)">
+      <circle r="15" fill="url(#bubble)" opacity=".9"/>
+    </g>
+    <g transform="translate(600 740)">
+      <circle r="24" fill="url(#bubble)" opacity=".45"/>
+    </g>
+    <g transform="translate(770 110)">
+      <circle r="12" fill="url(#bubble)" opacity=".8"/>
+    </g>
+    <g transform="translate(1530 580)">
+      <circle r="31" fill="url(#bubble)" opacity=".7"/>
+    </g>
+  </g>
+
+  <!-- fine sparkles -->
+  <g fill="#ffffff" opacity=".7">
+    <circle cx="510" cy="140" r="2.2"/>
+    <circle cx="1120" cy="340" r="2.6"/>
+    <circle cx="1330" cy="140" r="2"/>
+    <circle cx="80" cy="380" r="2.2"/>
+    <circle cx="1530" cy="390" r="2"/>
+  </g>
+</svg>

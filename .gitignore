@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+/kanban.db
+/kanban.db-wal
+/kanban.db-shm

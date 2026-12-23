@@ -1,18 +1,152 @@
 {% extends "base.html" %}
-{% block title %}Вход — Kanban RT{% endblock %}
+{% block title %}Вход - Kanban RT 2007{% endblock %}
 {% block bodyclass %}login-page{% endblock %}
 {% block content %}
-<main class="login-wrap">
-<section class="login-card">
-<div class="logo">Kanban <span>RT</span></div>
-<p class="login-sub">Совместная работа команды в реальном времени</p>
-{% if error %}<div class="form-error">{{ error }}</div>{% endif %}
-<form method="post" class="login-form">
-<label>Логин<input type="text" name="username" autocomplete="username" required autofocus></label>
-<label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
-<button type="submit">Войти</button>
-</form>
-<p class="login-hint">Демонстрационные учётные записи находятся в файле <code>login.txt</code></p>
-</section>
-</main>
+<div class="login-layout">
+  <main class="login-wrap">
+    <section class="aero-window login-window" aria-labelledby="login-title">
+      <header class="window-titlebar">
+        <div class="window-title">
+          <img class="window-icon" src="{{ url_for('static', filename='logo.svg') }}" alt="">
+          <span id="login-title">Kanban RT 2007 - Вход в систему</span>
+        </div>
+        <div class="window-controls" aria-hidden="true">
+          <span class="win-btn win-min"></span>
+          <span class="win-btn win-max"></span>
+          <span class="win-btn win-close"></span>
+        </div>
+      </header>
+
+      <div class="window-body">
+        <div class="login-hero">
+          <img class="login-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="">
+          <div>
+            <div class="logo">Kanban <span>RT</span> <span class="year-badge">2007</span></div>
+            <p class="login-sub">Совместная работа команды в реальном времени</p>
+          </div>
+        </div>
+
+        {% if error %}<div class="form-error" role="alert">{{ error }}</div>{% endif %}
+
+        <form method="post" action="{{ url_for('login') }}" class="login-form">
+          <label for="username">Логин</label>
+          <div class="input-shell">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            </span>
+            <input id="username" type="text" name="username" value="{{ username or '' }}" autocomplete="username" placeholder="Введите логин" required autofocus>
+          </div>
+
+          <label for="password">Пароль</label>
+          <div class="input-shell">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            </span>
+            <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Введите пароль" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-login">
+            <span>Войти в систему</span>
+            <span class="btn-arrow" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M8.5 4l4 4-4 4"/></svg>
+            </span>
+          </button>
+        </form>
+
+        <div class="login-hint">
+          <span class="hint-star" aria-hidden="true"></span>
+          <span>Демо-доступ: <code>alice / alice123</code>, <code>bob / bob123</code>, <code>carol / carol123</code></span>
+        </div>
+      </div>
+
+      <footer class="window-statusbar">
+        <span class="status-ready"><span class="led led-green"></span>Готово</span>
+        <span>Kanban RT 2007 | SSE | SQLite</span>
+      </footer>
+    </section>
+  </main>
+
+  <aside class="sidebar" aria-label="Гаджеты">
+    <section class="gadget gadget-clock" aria-label="Часы">
+      <div class="gadget-clock-time" id="gadget-time">--:--</div>
+      <div class="gadget-clock-date" id="gadget-date">Загрузка даты…</div>
+    </section>
+
+    <section class="gadget gadget-accounts">
+      <h2>Быстрый вход</h2>
+      <p>Демонстрационные учётные записи</p>
+      <ul class="account-list">
+        <li>
+          <button type="button" class="account-btn" data-fill-user="alice" data-fill-pass="alice123">
+            <span class="mini-orb mini-orb-blue">A</span>
+            <span class="account-info"><b>alice</b><small>alice123</small></span>
+            <span class="account-go" aria-hidden="true">
+              <svg viewBox="0 0 8 12" width="7" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6 6l-4.5 4.5"/></svg>
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="account-btn" data-fill-user="bob" data-fill-pass="bob123">
+            <span class="mini-orb mini-orb-green">B</span>
+            <span class="account-info"><b>bob</b><small>bob123</small></span>
+            <span class="account-go" aria-hidden="true">
+              <svg viewBox="0 0 8 12" width="7" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6 6l-4.5 4.5"/></svg>
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="account-btn" data-fill-user="carol" data-fill-pass="carol123">
+            <span class="mini-orb mini-orb-orange">C</span>
+            <span class="account-info"><b>carol</b><small>carol123</small></span>
+            <span class="account-go" aria-hidden="true">
+              <svg viewBox="0 0 8 12" width="7" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6 6l-4.5 4.5"/></svg>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section class="gadget gadget-about">
+      <span class="gadget-orb" aria-hidden="true">i</span>
+      <div>
+        <h2>Kanban RT 2007</h2>
+        <p>Версия 1.0, сборка 2007<br>Обновления по каналам SSE без перезагрузки страницы.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var timeEl = document.getElementById('gadget-time');
+  var dateEl = document.getElementById('gadget-date');
+  function pad(value) { return String(value).padStart(2, '0'); }
+  function updateClock() {
+    var now = new Date();
+    if (timeEl) timeEl.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    if (dateEl) {
+      try {
+        dateEl.textContent = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(now) + ' г.';
+      } catch (err) {
+        dateEl.textContent = now.toLocaleDateString();
+      }
+    }
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  var buttons = document.querySelectorAll('[data-fill-user]');
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () {
+      var userInput = document.getElementById('username');
+      var passInput = document.getElementById('password');
+      if (!userInput || !passInput) return;
+      userInput.value = this.getAttribute('data-fill-user') || '';
+      passInput.value = this.getAttribute('data-fill-pass') || '';
+      passInput.focus();
+      passInput.select();
+    });
+  }
+})();
+</script>
 {% endblock %}
